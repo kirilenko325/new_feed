@@ -27,14 +27,14 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 
 FEEDS = [
-    ("BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml", "英国"),
-    ("The Guardian", "https://www.theguardian.com/world/rss", "英国"),
-    ("New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", "美国"),
-    ("NPR World", "https://feeds.npr.org/1004/rss.xml", "美国"),
-    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "卡塔尔"),
-    ("Deutsche Welle", "https://rss.dw.com/rdf/rss-en-world", "德国"),
-    ("France 24", "https://www.france24.com/en/rss", "法国"),
-    ("Nikkei Asia", "https://asia.nikkei.com/rss/feed/nar", "日本"),
+    ("BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml", "英国", "公共广播"),
+    ("The Guardian", "https://www.theguardian.com/world/rss", "英国", "商业媒体"),
+    ("New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", "美国", "商业媒体"),
+    ("NPR World", "https://feeds.npr.org/1004/rss.xml", "美国", "公共广播"),
+    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "卡塔尔", "商业媒体"),
+    ("Deutsche Welle", "https://rss.dw.com/rdf/rss-en-world", "德国", "公共广播"),
+    ("France 24", "https://www.france24.com/en/rss", "法国", "公共广播"),
+    ("Nikkei Asia", "https://asia.nikkei.com/rss/feed/nar", "日本", "商业媒体"),
 ]
 PER_FEED = 6
 MAX_AGE_HOURS = 72
@@ -96,7 +96,7 @@ def fresh(pub):
 
 def main():
     items, report = [], []
-    for name, url, country in FEEDS:
+    for name, url, country, nature in FEEDS:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
             with urllib.request.urlopen(req, timeout=20) as r:
@@ -106,7 +106,7 @@ def main():
                 items.append({
                     "title": x["title"], "link": x["link"],
                     "summary": x.get("summary", ""), "published": x.get("published", ""),
-                    "_source": name, "_country": country,
+                    "_source": name, "_country": country, "_nature": nature,
                 })
             report.append(f"{name}: {len(got)} 条")
         except Exception as e:

@@ -1,0 +1,44 @@
+name: foreign-feeds
+
+# 在境外服务器上代抓本机拿不到的 BBC / 卫报 / NYT / 半岛 等，
+# 把结果提交到 feed/latest.json，家里电脑每天从 raw 地址拉取合并。
+#
+# 启用步骤：
+# 1. 注册 GitHub 账号，新建仓库（public 或 private 都行，public 更省事）
+# 2. 把 news-bot 目录推到该仓库（或至少上传本文件 + scripts/fetch_foreign.py）
+# 3. 仓库 Settings → Actions → General → Workflow permissions 选 "Read and write"
+# 4. 手动跑一次（Actions 页 → foreign-feeds → Run workflow）确认 feed/latest.json 生成
+# 5. 把 config.json 里 gh-foreign 源的 enabled 改成 true，
+#    并把 url 换成 https://raw.githubusercontent.com/你的用户名/仓库名/main/feed/latest.json
+
+on:
+  schedule:
+    - cron: "30 21 * * *"   # UTC 21:30 = 北京时间 05:30，正好赶在早上采集之前
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch foreign feeds
+        run: python scripts/fetch_foreign.py
+
+      - name: Commit result
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add feed/latest.json
+          if git diff --quiet --cached; then
+            echo "内容无变化，跳过提交"
+          else
+            git commit -m "feed: $(date -u +%Y-%m-%d)"
+            git push
+          fi
